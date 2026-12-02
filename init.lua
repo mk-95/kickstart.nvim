@@ -459,7 +459,9 @@ require('lazy').setup({
       -- Document existing key chains
       spec = {
         { '<leader>s', group = '[S]earch', mode = { 'n', 'v' } },
-        { '<leader>f', group = '[F]iles / [F]ormat' },
+        { '<leader>f', group = '[F]iles' },
+        { '<leader>b', group = '[B]uffer' },
+        { '<leader>c', group = '[C]ode' },
         { '<leader>d', group = '[D]ebug' },
         { '<leader>r', group = '[R]un / build' },
         { '<leader>t', group = '[T]oggle' },
@@ -581,8 +583,8 @@ require('lazy').setup({
       vim.keymap.set('n', '<leader>fb', builtin.buffers, { desc = 'Find open [B]uffers' })
 
       -- Move between buffers and close the current one.
-      vim.keymap.set('n', '<Tab>', '<cmd>bnext<CR>', { desc = 'Next buffer' })
-      vim.keymap.set('n', '<S-Tab>', '<cmd>bprevious<CR>', { desc = 'Previous buffer' })
+      vim.keymap.set('n', ']b', '<cmd>bnext<CR>', { desc = 'Next [b]uffer' })
+      vim.keymap.set('n', '[b', '<cmd>bprevious<CR>', { desc = 'Previous [b]uffer' })
       vim.keymap.set('n', '<leader>bd', '<cmd>bdelete<CR>', { desc = '[B]uffer [D]elete' })
 
       -- Git pickers
@@ -1117,7 +1119,7 @@ require('lazy').setup({
     cmd = { 'ConformInfo' },
     keys = {
       {
-        '<leader>f',
+        '<leader>cf',
         function() require('conform').format { async = true } end,
         mode = '',
         desc = '[F]ormat buffer',
@@ -1285,7 +1287,8 @@ require('lazy').setup({
         --
         -- See :h blink-cmp-config-keymap for defining your own keymap
         preset = 'default',
-        ['<tab>'] = { 'accept', 'fallback' },
+        ['<tab>'] = { 'accept', 'snippet_forward', 'fallback' },
+        ['<s-tab>'] = { 'snippet_backward', 'fallback' },
 
         -- For more advanced Luasnip keymaps (e.g. selecting choice nodes, expansion) see:
         --    https://github.com/L3MON4D3/LuaSnip?tab=readme-ov-file#keymaps
