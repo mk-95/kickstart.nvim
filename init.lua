@@ -170,6 +170,22 @@ vim.o.scrolloff = 10
 -- See `:help 'confirm'`
 vim.o.confirm = true
 
+-- Rounded borders on hover, signature help and other floating windows (Neovim 0.11+)
+vim.o.winborder = 'rounded'
+
+-- Jump back to the last cursor position when reopening a file
+vim.api.nvim_create_autocmd('BufReadPost', {
+  desc = 'Restore cursor position',
+  group = vim.api.nvim_create_augroup('restore-cursor', { clear = true }),
+  callback = function(ev)
+    local mark = vim.api.nvim_buf_get_mark(ev.buf, '"')
+    local line_count = vim.api.nvim_buf_line_count(ev.buf)
+    if mark[1] > 0 and mark[1] <= line_count and vim.bo[ev.buf].filetype ~= 'gitcommit' then
+      pcall(vim.api.nvim_win_set_cursor, 0, mark)
+    end
+  end,
+})
+
 -- [[ Basic Keymaps ]]
 --  See `:help vim.keymap.set()`
 
@@ -623,6 +639,7 @@ require('lazy').setup({
       vim.keymap.set('x', '<leader>sR', ':s/', { desc = '[R]eplace in selection' })
 
       vim.keymap.set('n', '<leader>sd', builtin.diagnostics, { desc = '[S]earch [D]iagnostics' })
+      vim.keymap.set('n', '<leader>st', '<cmd>TodoTelescope<CR>', { desc = '[S]earch [T]odo comments' })
       vim.keymap.set('n', '<leader>sr', builtin.resume, { desc = '[S]earch [R]esume' })
       vim.keymap.set('n', '<leader>s.', builtin.oldfiles, { desc = '[S]earch Recent Files ("." for repeat)' })
       vim.keymap.set('n', '<leader>sc', builtin.commands, { desc = '[S]earch [C]ommands' })
@@ -637,7 +654,7 @@ require('lazy').setup({
       -- Move between buffers and close the current one.
       vim.keymap.set('n', ']b', '<cmd>bnext<CR>', { desc = 'Next [b]uffer' })
       vim.keymap.set('n', '[b', '<cmd>bprevious<CR>', { desc = 'Previous [b]uffer' })
-      vim.keymap.set('n', '<leader>bd', '<cmd>bdelete<CR>', { desc = '[B]uffer [D]elete' })
+      vim.keymap.set('n', '<leader>bd', function() require('mini.bufremove').delete(0, false) end, { desc = '[B]uffer [D]elete (keep window)' })
 
       -- Git pickers
       vim.keymap.set('n', '<leader>gs', builtin.git_status, { desc = '[G]it [S]tatus (changed files)' })
@@ -1050,6 +1067,7 @@ require('lazy').setup({
     dependencies = {
       'rcarriga/nvim-dap-ui', -- debugger UI (scopes, stack, breakpoints, console)
       'nvim-neotest/nvim-nio', -- required by nvim-dap-ui
+      { 'theHamsta/nvim-dap-virtual-text', opts = {} }, -- show variable values inline while stepping
       'mason-org/mason.nvim', -- puts codelldb on PATH; the adapters are installed by mason-tool-installer above
     },
     keys = {
@@ -1477,6 +1495,9 @@ require('lazy').setup({
       local statusline = require 'mini.statusline'
       -- set use_icons to true if you have a Nerd Font
       statusline.setup { use_icons = vim.g.have_nerd_font }
+
+      -- Delete buffers without closing the window they were shown in (used by <leader>bd)
+      require('mini.bufremove').setup()
 
       -- You can configure sections in the statusline by overriding their
       -- default behavior. For example, here we set the section for
