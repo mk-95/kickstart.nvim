@@ -180,6 +180,19 @@ vim.keymap.set('i', 'jj', '<Esc>')
 --  See `:help hlsearch`
 vim.keymap.set('n', '<Esc>', '<cmd>nohlsearch<CR>')
 
+-- Move selected lines up/down in visual mode
+vim.keymap.set('v', 'J', ":m '>+1<CR>gv=gv", { desc = 'Move selection down' })
+vim.keymap.set('v', 'K', ":m '<-2<CR>gv=gv", { desc = 'Move selection up' })
+
+-- Keep the cursor centered when scrolling and searching
+vim.keymap.set('n', '<C-d>', '<C-d>zz')
+vim.keymap.set('n', '<C-u>', '<C-u>zz')
+vim.keymap.set('n', 'n', 'nzzzv')
+vim.keymap.set('n', 'N', 'Nzzzv')
+
+-- Paste over a selection without overwriting the register
+vim.keymap.set('x', '<leader>p', '"_dP', { desc = '[P]aste without yanking selection' })
+
 -- Diagnostic Config & Keymaps
 -- See :help vim.diagnostic.Opts
 vim.diagnostic.config {
@@ -1319,12 +1332,10 @@ require('lazy').setup({
           -- `friendly-snippets` contains a variety of premade snippets.
           --    See the README about individual language/framework/plugin snippets:
           --    https://github.com/rafamadriz/friendly-snippets
-          -- {
-          --   'rafamadriz/friendly-snippets',
-          --   config = function()
-          --     require('luasnip.loaders.from_vscode').lazy_load()
-          --   end,
-          -- },
+          {
+            'rafamadriz/friendly-snippets',
+            config = function() require('luasnip.loaders.from_vscode').lazy_load() end,
+          },
         },
         opts = {},
       },
@@ -1375,7 +1386,7 @@ require('lazy').setup({
       },
 
       sources = {
-        default = { 'lsp', 'path', 'snippets' },
+        default = { 'lsp', 'path', 'snippets', 'buffer' },
       },
 
       snippets = { preset = 'luasnip' },
@@ -1442,6 +1453,11 @@ require('lazy').setup({
           around_next = 'aa',
           inside_next = 'ii',
         },
+        -- Function and class text objects from treesitter (queries come from nvim-treesitter-textobjects)
+        custom_textobjects = {
+          f = require('mini.ai').gen_spec.treesitter { a = '@function.outer', i = '@function.inner' },
+          c = require('mini.ai').gen_spec.treesitter { a = '@class.outer', i = '@class.inner' },
+        },
         n_lines = 500,
       }
 
@@ -1451,6 +1467,9 @@ require('lazy').setup({
       -- - sd'   - [S]urround [D]elete [']quotes
       -- - sr)'  - [S]urround [R]eplace [)] [']
       require('mini.surround').setup()
+
+      -- Auto-close brackets and quotes
+      require('mini.pairs').setup()
 
       -- Simple and easy statusline.
       --  You could remove this setup call if you don't like it,
@@ -1529,6 +1548,12 @@ require('lazy').setup({
         end,
       })
     end,
+  },
+
+  { -- Supplies the @function.outer / @class.outer queries that mini.ai uses above
+    'nvim-treesitter/nvim-treesitter-textobjects',
+    branch = 'main',
+    dependencies = { 'nvim-treesitter/nvim-treesitter' },
   },
 
   -- The following comments only work if you have downloaded the kickstart repo, not just copy pasted the
