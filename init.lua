@@ -230,6 +230,19 @@ vim.keymap.set('n', '<C-k>', '<C-w><C-k>', { desc = 'Move focus to the upper win
 -- [[ Basic Autocommands ]]
 --  See `:help lua-guide-autocommands`
 
+-- LaTeX: wrap, spell check and conceal for prose-style editing
+vim.api.nvim_create_autocmd('FileType', {
+  desc = 'LaTeX prose settings',
+  group = vim.api.nvim_create_augroup('latex-prose', { clear = true }),
+  pattern = { 'tex', 'plaintex', 'bib' },
+  callback = function()
+    vim.opt_local.wrap = true
+    vim.opt_local.linebreak = true
+    vim.opt_local.spell = true
+    vim.opt_local.conceallevel = 2
+  end,
+})
+
 -- Highlight when yanking (copying) text
 --  Try it with `yap` in normal mode
 --  See `:help vim.hl.on_yank()`
@@ -490,6 +503,7 @@ require('lazy').setup({
         { '<leader>d', group = '[D]ebug' },
         { '<leader>r', group = '[R]un / build' },
         { '<leader>t', group = '[T]oggle' },
+        { '<leader>l', group = '[L]aTeX (vimtex)' },
         { '<leader>h', group = 'Git [H]unk', mode = { 'n', 'v' } }, -- Enable gitsigns recommended keymaps first
         { '<leader>g', group = '[G]it' },
         { 'gr', group = 'LSP Actions', mode = { 'n' } },
@@ -772,6 +786,15 @@ require('lazy').setup({
     end,
   },
 
+  { -- LaTeX: compiling (latexmk), PDF viewer sync, TOC, text objects, motions
+    'lervag/vimtex',
+    lazy = false, -- must not be lazy-loaded (filetype detection and inverse search)
+    init = function()
+      vim.g.vimtex_view_method = vim.fn.has 'mac' == 1 and 'skim' or 'zathura'
+      vim.g.vimtex_compiler_method = 'latexmk'
+    end,
+  },
+
   -- LSP Plugins
   {
     -- Main LSP Configuration
@@ -919,6 +942,7 @@ require('lazy').setup({
           },
         },
         zls = {},
+        texlab = {}, -- LaTeX language server (completion, references, diagnostics); compiling is done by vimtex
         ruff = { -- Python linting (formatting is done by conform); hover comes from basedpyright
           on_attach = function(client) client.server_capabilities.hoverProvider = false end,
         },
@@ -993,6 +1017,7 @@ require('lazy').setup({
         'cmakelang',
         'clang-format',
         'jq',
+        'tex-fmt', -- LaTeX formatter (texlab itself is installed through `servers` above)
         -- ocamlformat comes from opam (`opam install ocamlformat`), not Mason
         'codelldb', -- C/C++/Zig debugger adapter (used by nvim-dap)
         'debugpy', -- Python debugger adapter (used by nvim-dap)
@@ -1208,6 +1233,7 @@ require('lazy').setup({
         cmake = { 'cmake_format' },
         python = { 'ruff_organize_imports', 'ruff_format' },
         json = { 'jq' },
+        tex = { 'tex-fmt' },
         ocaml = { 'ocamlformat' },
         zig = { 'zigfmt' },
         -- rust = { 'rustfmt' },
@@ -1483,6 +1509,10 @@ require('lazy').setup({
 
           local language = vim.treesitter.language.get_lang(filetype)
           if not language then return end
+
+          -- vimtex supplies its own syntax highlighting and conceal for LaTeX, and
+          -- the treesitter highlighter would override it, so leave tex files alone
+          if language == 'latex' then return end
 
           local installed_parsers = require('nvim-treesitter').get_installed 'parsers'
 
