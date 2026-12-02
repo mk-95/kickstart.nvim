@@ -239,6 +239,22 @@ vim.api.nvim_create_autocmd('TextYankPost', {
   callback = function() vim.hl.on_yank() end,
 })
 
+-- [[ OCaml extras ]]
+--  <leader>ci  switch between .ml and .mli (ocamllsp custom request)
+vim.api.nvim_create_autocmd('LspAttach', {
+  group = vim.api.nvim_create_augroup('ocaml-extras', { clear = true }),
+  callback = function(ev)
+    local client = vim.lsp.get_client_by_id(ev.data.client_id)
+    if not client or client.name ~= 'ocamllsp' then return end
+    vim.keymap.set('n', '<leader>ci', function()
+      client:request('ocamllsp/switchImplIntf', vim.uri_from_bufnr(ev.buf), function(err, result)
+        if err or not result or #result == 0 then return vim.notify('No counterpart file found') end
+        vim.cmd.edit(vim.uri_to_fname(result[1]))
+      end, ev.buf)
+    end, { buffer = ev.buf, desc = 'OCaml: switch .ml/.mli' })
+  end,
+})
+
 -- [[ Build & Run ]]
 --  <leader>rr  run the current file          <leader>rb  build the project (errors -> quickfix)
 --  <leader>rc  run a custom command          <leader>rl  repeat the last run
@@ -299,9 +315,18 @@ vim.keymap.set('n', '<leader>rb', function()
       vim.cmd 'silent! wall'
       local prev_cwd = vim.fn.chdir(vim.fs.dirname(found))
       local prev_makeprg = vim.o.makeprg
+      local prev_efm = vim.o.errorformat
       vim.o.makeprg = system.cmd
+      if system.marker == 'dune-project' then
+        vim.o.errorformat = table.concat({
+          [[%EFile "%f"\, line %l\, characters %c-%k:]],
+          [[%EFile "%f"\, line %l\, character %c:%m]],
+          [[%Z%m]],
+        }, ',')
+      end
       vim.cmd 'silent make!'
       vim.o.makeprg = prev_makeprg
+      vim.o.errorformat = prev_efm
       vim.fn.chdir(prev_cwd)
       local errors = vim.tbl_filter(function(item) return item.valid == 1 end, vim.fn.getqflist())
       if #errors > 0 then
@@ -1110,6 +1135,21 @@ require('lazy').setup({
           console = 'integratedTerminal',
         },
       }
+
+      -- OCaml: earlybird (from opam; bytecode only, build `main.bc`)
+      dap.adapters.ocamlearlybird = {
+        type = 'executable',
+        command = 'opam',
+        args = { 'exec', '--', 'ocamlearlybird', 'debug' },
+      }
+      dap.configurations.ocaml = {
+        {
+          name = 'OCaml bytecode',
+          type = 'ocamlearlybird',
+          request = 'launch',
+          program = function() return vim.fn.input('Bytecode (.bc): ', vim.fn.getcwd() .. '/_build/default/', 'file') end,
+        },
+      }
     end,
   },
 
@@ -1198,6 +1238,8 @@ require('lazy').setup({
       { '<leader>tf', '<cmd>ToggleTerm direction=float<CR>', desc = '[T]oggle [F]loating terminal' },
       { '<leader>tv', '<cmd>ToggleTerm direction=vertical<CR>', desc = '[T]oggle [V]ertical terminal' },
       { '<leader>ta', '<cmd>ToggleTermToggleAll<CR>', desc = '[T]oggle [A]ll terminals' },
+      { '<leader>tu', '<cmd>TermExec cmd="opam exec -- utop" direction=vertical<CR>', desc = '[T]oggle [U]top (OCaml REPL)' },
+      { '<leader>tw', '<cmd>TermExec cmd="dune build --watch" direction=horizontal<CR>', desc = '[T]erminal: dune [W]atch' },
       { '<leader>ts', '<cmd>ToggleTermSendCurrentLine<CR>', desc = '[T]erminal: [S]end current line' },
       { '<leader>ts', ':ToggleTermSendVisualLines<CR>', mode = 'x', desc = '[T]erminal: [S]end selected lines' },
     },
