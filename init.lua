@@ -397,6 +397,35 @@ vim.keymap.set('n', '<leader>rl', function()
   end
 end, { desc = '[R]un [L]ast command again' })
 
+-- Peek at the file under the cursor (e.g. a path in a string, or an include with no LSP) in a float
+local function peek_file()
+  local name = vim.fn.expand '<cfile>'
+  local path = vim.fn.findfile(name, vim.o.path .. ',' .. vim.fn.expand '%:p:h')
+  if path == '' then return vim.notify('File not found: ' .. name, vim.log.levels.WARN) end
+  path = vim.fn.fnamemodify(path, ':p')
+  local buf = vim.fn.bufadd(path)
+  vim.fn.bufload(buf)
+  local ft = vim.filetype.match { filename = path }
+  if ft then vim.bo[buf].filetype = ft end
+  local width, height = math.floor(vim.o.columns * 0.7), math.floor(vim.o.lines * 0.6)
+  local win = vim.api.nvim_open_win(buf, true, {
+    relative = 'editor',
+    width = width,
+    height = height,
+    row = math.floor((vim.o.lines - height) / 2),
+    col = math.floor((vim.o.columns - width) / 2),
+    border = 'rounded',
+    title = ' ' .. vim.fn.fnamemodify(path, ':~:.') .. ' ',
+  })
+  vim.keymap.set('n', 'q', '<cmd>close<CR>', { buffer = buf, desc = 'Close peek window' })
+  vim.api.nvim_create_autocmd('WinClosed', {
+    pattern = tostring(win),
+    once = true,
+    callback = function() pcall(vim.keymap.del, 'n', 'q', { buffer = buf }) end,
+  })
+end
+vim.keymap.set('n', '<leader>pf', peek_file, { desc = '[P]eek [F]ile under cursor' })
+
 -- [[ Install `lazy.nvim` plugin manager ]]
 --    See `:help lazy.nvim.txt` or https://github.com/folke/lazy.nvim for more info
 local lazypath = vim.fn.stdpath 'data' .. '/lazy/lazy.nvim'
@@ -533,6 +562,7 @@ require('lazy').setup({
         { '<leader>r', group = '[R]un / build' },
         { '<leader>t', group = '[T]oggle' },
         { '<leader>l', group = '[L]aTeX (vimtex)' },
+        { '<leader>p', group = '[P]eek' },
         { '<leader>h', group = 'Git [H]unk', mode = { 'n', 'v' } }, -- Enable gitsigns recommended keymaps first
         { '<leader>g', group = '[G]it' },
         { 'gr', group = 'LSP Actions', mode = { 'n' } },
@@ -823,6 +853,24 @@ require('lazy').setup({
       vim.g.vimtex_view_method = vim.fn.has 'mac' == 1 and 'skim' or 'zathura'
       vim.g.vimtex_compiler_method = 'latexmk'
     end,
+  },
+
+  { -- Peek definition / declaration / implementation / references in a floating window
+    'rmagatti/goto-preview',
+    dependencies = { 'nvim-telescope/telescope.nvim' },
+    keys = {
+      { '<leader>pd', function() require('goto-preview').goto_preview_definition() end, desc = '[P]eek [D]efinition' },
+      { '<leader>pD', function() require('goto-preview').goto_preview_declaration() end, desc = '[P]eek [D]eclaration' },
+      { '<leader>pi', function() require('goto-preview').goto_preview_implementation() end, desc = '[P]eek [I]mplementation' },
+      { '<leader>pt', function() require('goto-preview').goto_preview_type_definition() end, desc = '[P]eek [T]ype definition' },
+      { '<leader>pr', function() require('goto-preview').goto_preview_references() end, desc = '[P]eek [R]eferences' },
+      { '<leader>pc', function() require('goto-preview').close_all_win() end, desc = '[P]eek [C]lose all' },
+    },
+    opts = {
+      width = 110,
+      height = 24,
+      references = { provider = 'telescope' },
+    },
   },
 
   -- LSP Plugins
