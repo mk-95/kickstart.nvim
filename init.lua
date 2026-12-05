@@ -297,6 +297,19 @@ vim.api.nvim_create_autocmd('LspAttach', {
   end,
 })
 
+-- Org mode: wrapped, concealed markup (links, bold, etc.) like a document
+vim.api.nvim_create_autocmd('FileType', {
+  desc = 'Org mode display settings',
+  group = vim.api.nvim_create_augroup('org-display', { clear = true }),
+  pattern = 'org',
+  callback = function()
+    vim.opt_local.wrap = true
+    vim.opt_local.linebreak = true
+    vim.opt_local.conceallevel = 2
+    vim.opt_local.concealcursor = 'nc'
+  end,
+})
+
 -- [[ Build & Run ]]
 --  <leader>rr  run the current file          <leader>rb  build the project (errors -> quickfix)
 --  <leader>rc  run a custom command          <leader>rl  repeat the last run
@@ -563,6 +576,7 @@ require('lazy').setup({
         { '<leader>t', group = '[T]oggle' },
         { '<leader>l', group = '[L]aTeX (vimtex)' },
         { '<leader>p', group = '[P]eek' },
+        { '<leader>o', group = '[O]rg mode' },
         { '<leader>h', group = 'Git [H]unk', mode = { 'n', 'v' } }, -- Enable gitsigns recommended keymaps first
         { '<leader>g', group = '[G]it' },
         { 'gr', group = 'LSP Actions', mode = { 'n' } },
@@ -871,6 +885,60 @@ require('lazy').setup({
       height = 24,
       references = { provider = 'telescope' },
     },
+  },
+
+  { -- Org mode: agenda, capture, refile, TODO states, tables
+    'nvim-orgmode/orgmode',
+    event = 'VeryLazy',
+    ft = { 'org' },
+    config = function()
+      vim.fn.mkdir(vim.fn.expand '~/orgfiles', 'p')
+      require('orgmode').setup {
+        org_agenda_files = '~/orgfiles/**/*',
+        org_default_notes_file = '~/orgfiles/refile.org',
+        org_startup_indented = true,
+        org_capture_templates = {
+          t = {
+            description = 'Task',
+            template = '* TODO %?\n  SCHEDULED: %t\n  %u',
+          },
+          n = {
+            description = 'Note',
+            template = '* %?\n  %u',
+          },
+          l = {
+            description = 'Link / bookmark',
+            template = '* %?\n  %u\n  %x',
+          },
+          m = {
+            description = 'Meeting',
+            template = '* %? :meeting:\n  %U\n** Attendees\n** Notes\n** Action items\n',
+            target = '~/orgfiles/meetings.org',
+          },
+          i = {
+            description = 'Idea',
+            template = '* %? :idea:\n  %U',
+            target = '~/orgfiles/ideas.org',
+          },
+          j = {
+            description = 'Journal',
+            template = '**** %<%H:%M> %?',
+            target = '~/orgfiles/journal.org',
+            datetree = true,
+          },
+          c = {
+            description = 'Code snippet',
+            template = '* %? :code:\n  %u\n  #+begin_src %^{Language|lua|python|c|cpp|zig|ocaml}\n  %x\n  #+end_src',
+            target = '~/orgfiles/snippets.org',
+          },
+          b = {
+            description = 'Bug / issue',
+            template = '* TODO %? :bug:\n  %U\n  File: %F\n  %a',
+            target = '~/orgfiles/bugs.org',
+          },
+        },
+      }
+    end,
   },
 
   -- LSP Plugins
@@ -1453,6 +1521,17 @@ require('lazy').setup({
 
       sources = {
         default = { 'lsp', 'path', 'snippets', 'buffer' },
+        -- Org files get orgmode's own completion (tags, TODO keywords, links, properties)
+        per_filetype = {
+          org = { 'orgmode' },
+        },
+        providers = {
+          orgmode = {
+            name = 'Orgmode',
+            module = 'orgmode.org.autocompletion.blink',
+            fallbacks = { 'buffer' },
+          },
+        },
       },
 
       snippets = { preset = 'luasnip' },
@@ -1594,6 +1673,9 @@ require('lazy').setup({
       vim.api.nvim_create_autocmd('FileType', {
         callback = function(args)
           local buf, filetype = args.buf, args.match
+
+          -- orgmode starts its own treesitter highlighting; attaching here too can conflict
+          if filetype == 'org' then return end
 
           local language = vim.treesitter.language.get_lang(filetype)
           if not language then return end
