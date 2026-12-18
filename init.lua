@@ -685,6 +685,15 @@ require('lazy').setup({
       vim.keymap.set('n', '<leader>sd', builtin.diagnostics, { desc = '[S]earch [D]iagnostics' })
       vim.keymap.set('n', '<leader>st', '<cmd>TodoTelescope<CR>', { desc = '[S]earch [T]odo comments' })
       vim.keymap.set('n', '<leader>sr', builtin.resume, { desc = '[S]earch [R]esume' })
+      vim.keymap.set('n', '<leader>sD', function() builtin.diagnostics { bufnr = 0 } end, { desc = '[S]earch buffer [D]iagnostics' })
+      vim.keymap.set('n', '<leader>sq', builtin.quickfix, { desc = '[S]earch [Q]uickfix list' })
+      vim.keymap.set('n', '<leader>sj', builtin.jumplist, { desc = '[S]earch [J]umplist' })
+      vim.keymap.set('n', '<leader>s"', builtin.registers, { desc = '[S]earch registers' })
+      vim.keymap.set('n', '<leader>sM', builtin.marks, { desc = '[S]earch [M]arks' })
+      vim.keymap.set('n', '<leader>s:', builtin.command_history, { desc = '[S]earch command history' })
+      vim.keymap.set('n', '<leader>s?', builtin.search_history, { desc = '[S]earch search history' })
+      vim.keymap.set('n', '<leader>sP', builtin.man_pages, { desc = '[S]earch man [P]ages' })
+      vim.keymap.set('n', '<leader>gS', builtin.git_stash, { desc = '[G]it [S]tash' })
       vim.keymap.set('n', '<leader>s.', builtin.oldfiles, { desc = '[S]earch Recent Files ("." for repeat)' })
       vim.keymap.set('n', '<leader>sc', builtin.commands, { desc = '[S]earch [C]ommands' })
       vim.keymap.set('n', '<leader><leader>', function() builtin.find_files { hidden = true } end, { desc = '[ ] Find files' })
@@ -782,6 +791,8 @@ require('lazy').setup({
           -- Useful when you're not sure what type a variable is and you want to see
           -- the definition of its *type*, not where it was *defined*.
           vim.keymap.set('n', 'grt', builtin.lsp_type_definitions, { buffer = buf, desc = '[G]oto [T]ype Definition' })
+          vim.keymap.set('n', '<leader>cI', builtin.lsp_incoming_calls, { buffer = buf, desc = 'LSP: [I]ncoming calls' })
+          vim.keymap.set('n', '<leader>cO', builtin.lsp_outgoing_calls, { buffer = buf, desc = 'LSP: [O]utgoing calls' })
         end,
       })
 
