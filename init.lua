@@ -687,7 +687,52 @@ require('lazy').setup({
       vim.keymap.set('n', '<leader>sr', builtin.resume, { desc = '[S]earch [R]esume' })
       vim.keymap.set('n', '<leader>s.', builtin.oldfiles, { desc = '[S]earch Recent Files ("." for repeat)' })
       vim.keymap.set('n', '<leader>sc', builtin.commands, { desc = '[S]earch [C]ommands' })
-      vim.keymap.set('n', '<leader><leader>', builtin.buffers, { desc = '[ ] Find existing buffers' })
+      vim.keymap.set('n', '<leader><leader>', function() builtin.find_files { hidden = true } end, { desc = '[ ] Find files' })
+
+      -- Picker menu: fuzzy-pick which Telescope picker to open
+      vim.keymap.set('n', '<leader>sa', function()
+        local pickers = require 'telescope.pickers'
+        local finders = require 'telescope.finders'
+        local conf = require('telescope.config').values
+        local actions = require 'telescope.actions'
+        local action_state = require 'telescope.actions.state'
+
+        local entries = {
+          { 'Files', function() builtin.find_files { hidden = true } end },
+          { 'Words (grep in project)', builtin.live_grep },
+          { 'Help', builtin.help_tags },
+          { 'Buffers (open files)', builtin.buffers },
+          { 'Recent files', builtin.oldfiles },
+          { 'Git files', builtin.git_files },
+          { 'Words in this file', builtin.current_buffer_fuzzy_find },
+          { 'Word under cursor (grep)', builtin.grep_string },
+          { 'Keymaps', builtin.keymaps },
+          { 'Commands', builtin.commands },
+          { 'Diagnostics', builtin.diagnostics },
+          { 'Todo comments', function() vim.cmd 'TodoTelescope' end },
+          { 'Neovim config files', function() builtin.find_files { cwd = vim.fn.stdpath 'config' } end },
+          { 'Colorschemes', builtin.colorscheme },
+        }
+
+        pickers
+          .new(require('telescope.themes').get_dropdown { previewer = false }, {
+            prompt_title = 'Find anything',
+            finder = finders.new_table {
+              results = entries,
+              entry_maker = function(e) return { value = e, display = e[1], ordinal = e[1] } end,
+            },
+            sorter = conf.generic_sorter {},
+            attach_mappings = function(prompt_bufnr)
+              actions.select_default:replace(function()
+                local selection = action_state.get_selected_entry()
+                actions.close(prompt_bufnr)
+                vim.schedule(function() selection.value[2]() end)
+              end)
+              return true
+            end,
+          })
+          :find()
+      end, { desc = '[S]earch [A]ll (picker menu)' })
 
       -- [[ File navigation ]]
       vim.keymap.set('n', '<leader>ff', builtin.find_files, { desc = '[F]ind [F]iles' })
