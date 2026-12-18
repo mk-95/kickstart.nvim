@@ -107,8 +107,9 @@ vim.o.number = true
 -- set tab settings
 vim.o.expandtab = true
 vim.o.smarttab = true
+vim.o.tabstop = 4
 vim.o.shiftwidth = 4
-vim.o.softtabstop = 0
+vim.o.softtabstop = 4
 
 -- Enable mouse mode, can be useful for resizing splits for example!
 vim.o.mouse = 'a'
