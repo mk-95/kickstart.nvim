@@ -298,6 +298,25 @@ vim.api.nvim_create_autocmd('FileType', {
   end,
 })
 
+-- English writing: wrap, spell check and a better suggestion list for prose files
+vim.o.spelllang = 'en_us'
+vim.o.spelloptions = 'camel' -- treat camelCase words as separate words
+vim.o.spellsuggest = 'best,9' -- z= shows at most 9 suggestions
+
+vim.api.nvim_create_autocmd('FileType', {
+  desc = 'Prose settings for English writing',
+  group = vim.api.nvim_create_augroup('prose-english', { clear = true }),
+  pattern = { 'markdown', 'text', 'gitcommit', 'org', 'rst' },
+  callback = function()
+    vim.opt_local.wrap = true
+    vim.opt_local.linebreak = true
+    vim.opt_local.spell = true
+  end,
+})
+
+-- Fix the nearest misspelling without leaving insert mode: Ctrl-l picks the first suggestion
+vim.keymap.set('i', '<C-l>', '<c-g>u<Esc>[s1z=`]a<c-g>u', { desc = 'Fix previous spelling mistake' })
+
 -- Highlight when yanking (copying) text
 --  Try it with `yap` in normal mode
 --  See `:help vim.hl.on_yank()`
@@ -786,6 +805,14 @@ require('lazy').setup({
       vim.keymap.set('n', '<leader>sP', builtin.man_pages, { desc = '[S]earch man [P]ages' })
       vim.keymap.set('n', '<leader>gS', builtin.git_stash, { desc = '[G]it [S]tash' })
       vim.keymap.set('n', '<leader>s.', builtin.oldfiles, { desc = '[S]earch Recent Files ("." for repeat)' })
+      vim.keymap.set('n', '<leader>sz', builtin.spell_suggest, { desc = '[S]pelling suggestions (z=)' })
+      vim.keymap.set('n', '<leader>tp', '<cmd>setlocal spell!<CR>', { desc = '[T]oggle s[p]ell check' })
+      vim.keymap.set('n', '<leader>se', function()
+        vim.ui.open('https://www.merriam-webster.com/dictionary/' .. vim.uri_encode(vim.fn.expand '<cword>'))
+      end, { desc = '[S]earch dictionary: d[e]fine word' })
+      vim.keymap.set('n', '<leader>sy', function()
+        vim.ui.open('https://www.thesaurus.com/browse/' .. vim.uri_encode(vim.fn.expand '<cword>'))
+      end, { desc = '[S]earch s[y]nonyms for word' })
       vim.keymap.set('n', '<leader>sc', builtin.commands, { desc = '[S]earch [C]ommands' })
       vim.keymap.set('n', '<leader><leader>', function() builtin.find_files { hidden = true } end, { desc = '[ ] Find files' })
 
@@ -1236,6 +1263,14 @@ require('lazy').setup({
         },
         zls = {},
         texlab = {}, -- LaTeX language server (completion, references, diagnostics); compiling is done by vimtex
+        harper_ls = {
+          filetypes = { 'markdown', 'text', 'gitcommit', 'tex' },
+          settings = {
+            ['harper-ls'] = {
+              linters = { SentenceCapitalization = true, SpellCheck = false }, -- vim's own spell check handles typos
+            },
+          },
+        },
         ruff = { -- Python linting (formatting is done by conform); hover comes from basedpyright
           on_attach = function(client) client.server_capabilities.hoverProvider = false end,
         },
