@@ -675,6 +675,71 @@ require('lazy').setup({
 
       -- See `:help telescope.builtin`
       local builtin = require 'telescope.builtin'
+      -- [[ VS Code style palette: one box, prefix picks the mode ]]
+      local actions = require 'telescope.actions'
+      local action_state = require 'telescope.actions.state'
+
+      local palette_modes = {
+        ['>'] = { title = 'Commands', run = builtin.commands },
+        ['@'] = {
+          title = 'Symbols in file',
+          run = function(o)
+            if #vim.lsp.get_clients { bufnr = 0 } > 0 then
+              builtin.lsp_document_symbols(o)
+            else
+              builtin.treesitter(o)
+            end
+          end,
+        },
+        ['#'] = { title = 'Symbols in workspace', run = builtin.lsp_dynamic_workspace_symbols },
+        ['%'] = { title = 'Search text in project', run = builtin.live_grep },
+        ['/'] = { title = 'Search text in this file', run = builtin.current_buffer_fuzzy_find },
+        ['?'] = { title = 'Help', run = builtin.help_tags },
+        ['!'] = { title = 'Open buffers', run = builtin.buffers },
+        ['~'] = { title = 'Recent files', run = builtin.oldfiles },
+      }
+
+      local function palette(key, default_text)
+        local mode = key and palette_modes[key]
+        local run = mode and mode.run or builtin.find_files
+
+        run {
+          prompt_title = mode and mode.title or 'Quick open   > cmds  @ symbols  # workspace  % grep  / buffer  ? help  ! buffers  ~ recent',
+          default_text = default_text,
+          hidden = not mode or nil,
+          attach_mappings = function(prompt_bufnr)
+            if mode then
+              -- In a mode: Backspace on an empty prompt goes back to the file finder
+              vim.keymap.set('i', '<BS>', function()
+                if action_state.get_current_line() == '' then
+                  actions.close(prompt_bufnr)
+                  vim.schedule(function() palette() end)
+                else
+                  vim.api.nvim_feedkeys(vim.keycode '<BS>', 'n', false)
+                end
+              end, { buffer = prompt_bufnr })
+            else
+              -- In the file finder: a prefix as the first character switches mode
+              vim.api.nvim_create_autocmd('TextChangedI', {
+                buffer = prompt_bufnr,
+                callback = function()
+                  local line = action_state.get_current_line()
+                  local first = line:sub(1, 1)
+                  if palette_modes[first] then
+                    actions.close(prompt_bufnr)
+                    vim.schedule(function() palette(first, line:sub(2)) end)
+                  end
+                end,
+              })
+            end
+            return true
+          end,
+        }
+      end
+
+      vim.keymap.set('n', '<C-p>', function() palette() end, { desc = 'Quick open / palette' })
+      vim.keymap.set('n', '<leader>:', function() palette '>' end, { desc = 'Command palette' })
+
       vim.keymap.set('n', '<leader>sh', builtin.help_tags, { desc = '[S]earch [H]elp' })
       vim.keymap.set('n', '<leader>sk', builtin.keymaps, { desc = '[S]earch [K]eymaps' })
       vim.keymap.set('n', '<leader>sf', builtin.find_files, { desc = '[S]earch [F]iles' })
