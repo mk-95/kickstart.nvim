@@ -214,6 +214,27 @@ vim.keymap.set('n', 'N', 'Nzzzv')
 -- Paste over a selection without overwriting the register
 vim.keymap.set('x', '<leader>p', '"_dP', { desc = '[P]aste without yanking selection' })
 
+-- [[ Web search ]]
+local function web_search(query)
+  query = vim.trim(query or '')
+  if query == '' then return end
+  vim.ui.open('https://duckduckgo.com/?q=' .. vim.uri_encode(query))
+end
+
+-- Type a query
+vim.keymap.set('n', '<leader>sb', function()
+  vim.ui.input({ prompt = 'Web search: ' }, web_search)
+end, { desc = '[S]earch [B]rowser (web)' })
+
+-- Search the word under the cursor
+vim.keymap.set('n', '<leader>sB', function() web_search(vim.fn.expand '<cword>') end, { desc = '[S]earch web for word under cursor' })
+
+-- Search the visual selection
+vim.keymap.set('x', '<leader>sb', function()
+  local lines = vim.fn.getregion(vim.fn.getpos 'v', vim.fn.getpos '.', { type = vim.fn.mode() })
+  web_search(table.concat(lines, ' '))
+end, { desc = '[S]earch web for selection' })
+
 -- Diagnostic Config & Keymaps
 -- See :help vim.diagnostic.Opts
 vim.diagnostic.config {
