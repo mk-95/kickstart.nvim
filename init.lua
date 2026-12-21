@@ -192,6 +192,8 @@ vim.api.nvim_create_autocmd('BufReadPost', {
 
 -- map jj in insert mode to esc
 vim.keymap.set('i', 'jj', '<Esc>')
+vim.keymap.set('i', '<C-e>', '<End>', { desc = 'Go to end of line' })
+vim.keymap.set('i', '<C-a>', '<Home>', { desc = 'Go to start of line' })
 
 -- Clear highlights on search when pressing <Esc> in normal mode
 --  See `:help hlsearch`
@@ -1796,7 +1798,7 @@ require('lazy').setup({
       require('mini.surround').setup()
 
       -- Auto-close brackets and quotes
-      require('mini.pairs').setup()
+      -- require('mini.pairs').setup()
 
       -- Simple and easy statusline.
       --  You could remove this setup call if you don't like it,
