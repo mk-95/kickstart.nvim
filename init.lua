@@ -197,7 +197,15 @@ vim.keymap.set('i', '<C-a>', '<Home>', { desc = 'Go to start of line' })
 
 -- Clear highlights on search when pressing <Esc> in normal mode
 --  See `:help hlsearch`
-vim.keymap.set('n', '<Esc>', '<cmd>nohlsearch<CR>')
+-- <Esc> clears multicursors when there are any, otherwise it clears search highlighting
+vim.keymap.set('n', '<Esc>', function()
+  local ns = vim.api.nvim_create_namespace 'nvim.multicursor'
+  if #vim.api.nvim_buf_get_extmarks(0, ns, 0, -1, { limit = 1 }) > 0 then
+    vim.api.nvim_buf_clear_namespace(0, ns, 0, -1)
+  else
+    vim.cmd.nohlsearch()
+  end
+end, { desc = 'Clear multicursors / search highlight' })
 
 -- Move selected lines up/down in visual mode
 vim.keymap.set('v', 'J', ":m '>+1<CR>gv=gv", { desc = 'Move selection down' })
